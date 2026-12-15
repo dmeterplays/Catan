@@ -167,7 +167,8 @@ function syncTurnTimer(game) {
       ? `setup:${owner}:${game.setupPhase}:${game.setupSettlementKey || 'settlement'}`
       : `${phase}:${owner}`;
   const seconds = phase === 'roll' ? 5
-    : phase === 'discard' ? 20
+    : phase === 'discard' ? (game.discardTimeLimit ?? 20)
+    : phase === 'robber' ? (game.robberTimeLimit ?? 30)
     : phase === 'setup' ? 45
     : phase === 'specialBuild' ? 45
     : phase === 'main' ? game.turnTimeLimit : 30;
@@ -245,7 +246,8 @@ setInterval(() => {
       } else {
         // Robber decisions retain a grace period rather than forcing a
         // potentially illegal action or consuming a development-card effect.
-        game.turnDeadline = Date.now() + 30000;
+        const retrySeconds = game.turnPhase === 'robber' ? (game.robberTimeLimit ?? 30) : 30;
+        game.turnDeadline = retrySeconds > 0 ? Date.now() + retrySeconds * 1000 : null;
       }
       broadcastGameState(gameId);
       if (getBotActor(game)) void runBotTurn(game, () => broadcastGameState(gameId));
@@ -447,7 +449,7 @@ io.on('connection', (socket) => {
   // --------------------------------------------------------------------
   
   /** Create a new game room as the host */
-  socket.on('createGame', ({ playerName, isExtended = false, enableSpecialBuild = true, mapType = 'random', autoSetup = false, isCitiesAndKnights = false, turnTimeLimit = 120, isSeafarers = false }, callback) => {
+  socket.on('createGame', ({ playerName, isExtended = false, enableSpecialBuild = true, mapType = 'random', autoSetup = false, isCitiesAndKnights = false, turnTimeLimit = 120, isSeafarers = false, discardTimeLimit = 20, robberTimeLimit = 30, victoryTarget = null }, callback) => {
     if (isSeafarers && isCitiesAndKnights)
       return callback({success:false,error:'Navegantes e Cidades e Cavaleiros são modos separados'});
     // Check game limit
@@ -468,6 +470,10 @@ io.on('connection', (socket) => {
     }, isExtended, enableSpecialBuild, mapType, autoSetup && !isSeafarers, isCitiesAndKnights, isSeafarers);
     
     game.turnTimeLimit = [0, 60, 120, 180, 300].includes(Number(turnTimeLimit)) ? Number(turnTimeLimit) : 120;
+    game.discardTimeLimit = [0, 15, 20, 30, 45, 60].includes(Number(discardTimeLimit)) ? Number(discardTimeLimit) : 20;
+    game.robberTimeLimit = [0, 15, 20, 30, 45, 60].includes(Number(robberTimeLimit)) ? Number(robberTimeLimit) : 30;
+    const requestedVictoryTarget = Number(victoryTarget);
+    if ([8, 10, 12, 14, 16, 18, 20].includes(requestedVictoryTarget)) game.victoryTarget = requestedVictoryTarget;
     game.eventLog = [];
     // Add timestamp for cleanup
     game.createdAt = Date.now();
