@@ -14,6 +14,9 @@ function Lobby({ onCreateGame, onJoinGame, error, setError, serverUrl, setServer
   const [mapType, setMapType] = useState('random');
   const [autoSetup, setAutoSetup] = useState(false);
   const [turnTimeLimit, setTurnTimeLimit] = useState(120);
+  const [discardTimeLimit, setDiscardTimeLimit] = useState(20);
+  const [robberTimeLimit, setRobberTimeLimit] = useState(30);
+  const [victoryTarget, setVictoryTarget] = useState('default');
   const [isCitiesAndKnights, setIsCitiesAndKnights] = useState(false);
   const [extendedCities, setExtendedCities] = useState(false);
   const [isSeafarers, setIsSeafarers] = useState(false);
@@ -34,7 +37,7 @@ function Lobby({ onCreateGame, onJoinGame, error, setError, serverUrl, setServer
     }
     
     if (mode === 'create') {
-      onCreateGame(playerName.trim(), isSeafarers ? extendedSeafarers : isCitiesAndKnights ? extendedCities : isExtended, enableSpecialBuild, mapType, autoSetup && !isSeafarers, isCitiesAndKnights, turnTimeLimit, isSeafarers);
+      onCreateGame(playerName.trim(), isSeafarers ? extendedSeafarers : isCitiesAndKnights ? extendedCities : isExtended, enableSpecialBuild, mapType, autoSetup && !isSeafarers, isCitiesAndKnights, turnTimeLimit, isSeafarers, discardTimeLimit, robberTimeLimit, victoryTarget === 'default' ? null : Number(victoryTarget));
     } else if (mode === 'join') {
       if (!gameCode.trim()) {
         setError('Digite o código da partida');
@@ -249,6 +252,41 @@ function Lobby({ onCreateGame, onJoinGame, error, setError, serverUrl, setServer
                     <option value={300}>5 minutos</option>
                   </select>
                   <small>Ao esgotar, o servidor encerra o turno automaticamente quando possível.</small>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="discardTimeLimit">🃏 Tempo para descarte</label>
+                  <select id="discardTimeLimit" value={discardTimeLimit} onChange={e => setDiscardTimeLimit(Number(e.target.value))}>
+                    <option value={0}>Sem limite</option>
+                    <option value={15}>15 segundos</option>
+                    <option value={20}>20 segundos (padrão)</option>
+                    <option value={30}>30 segundos</option>
+                    <option value={45}>45 segundos</option>
+                    <option value={60}>1 minuto</option>
+                  </select>
+                  <small>O descarte automático continuará funcionando quando o tempo acabar.</small>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="robberTimeLimit">🦹 Tempo para posicionar o ladrão/pirata</label>
+                  <select id="robberTimeLimit" value={robberTimeLimit} onChange={e => setRobberTimeLimit(Number(e.target.value))}>
+                    <option value={0}>Sem limite</option>
+                    <option value={15}>15 segundos</option>
+                    <option value={20}>20 segundos</option>
+                    <option value={30}>30 segundos (padrão)</option>
+                    <option value={45}>45 segundos</option>
+                    <option value={60}>1 minuto</option>
+                  </select>
+                  <small>Se o tempo acabar, a etapa continuará aguardando a decisão, como já acontece atualmente.</small>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="victoryTarget">🏆 Pontos necessários para vencer</label>
+                  <select id="victoryTarget" value={victoryTarget} onChange={e => setVictoryTarget(e.target.value)}>
+                    <option value="default">Padrão do modo ({isSeafarers ? 14 : isCitiesAndKnights ? (isExtended ? 16 : 13) : 10} pontos)</option>
+                    {[8, 10, 12, 14, 16, 18, 20].map(points => <option key={points} value={points}>{points} pontos</option>)}
+                  </select>
+                  <small>O padrão respeita a modalidade e a expansão escolhidas.</small>
                 </div>
                 {/* Auto Setup Toggle */}
                 <div className="form-group special-build-option" style={{ marginTop: '1rem' }}>
