@@ -283,7 +283,7 @@ function Lobby({ onCreateGame, onJoinGame, error, setError, serverUrl, setServer
                 <div className="form-group">
                   <label htmlFor="victoryTarget">🏆 Pontos necessários para vencer</label>
                   <select id="victoryTarget" value={victoryTarget} onChange={e => setVictoryTarget(e.target.value)}>
-                    <option value="default">Padrão do modo ({isSeafarers ? 14 : isCitiesAndKnights ? (isExtended ? 16 : 13) : 10} pontos)</option>
+                    <option value="default">Padrão do modo ({isSeafarers ? 14 : isCitiesAndKnights ? (extendedCities ? 16 : 13) : 10} pontos)</option>
                     {[8, 10, 12, 14, 16, 18, 20].map(points => <option key={points} value={points}>{points} pontos</option>)}
                   </select>
                   <small>O padrão respeita a modalidade e a expansão escolhidas.</small>
