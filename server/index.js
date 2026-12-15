@@ -160,7 +160,7 @@ function syncTurnTimer(game) {
   const activeIndex = phase === 'specialBuild' ? game.specialBuildIndex : game.currentPlayerIndex;
   const owner = game.players[activeIndex]?.id || '';
   // Discard deadline is SHARED across every pending player; individual discards
-  // must not restart the 15-second clock.
+  // must not restart the configured countdown.
   const key = phase === 'discard'
     ? `discard:${game.__publicRollEvent?.id || 0}`
     : phase === 'setup'
