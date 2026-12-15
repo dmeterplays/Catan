@@ -187,10 +187,10 @@ function App() {
   // ============================================================================
   
   /** Create a new game room as the host */
-  const handleCreateGame = useCallback((playerName, isExtended = false, enableSpecialBuild = true, mapType = 'random', autoSetup = false, isCitiesAndKnights = false, turnTimeLimit = 120, isSeafarers = false) => {
+  const handleCreateGame = useCallback((playerName, isExtended = false, enableSpecialBuild = true, mapType = 'random', autoSetup = false, isCitiesAndKnights = false, turnTimeLimit = 120, isSeafarers = false, discardTimeLimit = 20, robberTimeLimit = 30, victoryTarget = null) => {
     if (!socket) return;
     
-    socket.emit('createGame', { playerName, isExtended, enableSpecialBuild, mapType, autoSetup, isCitiesAndKnights, turnTimeLimit, isSeafarers }, (response) => {
+    socket.emit('createGame', { playerName, isExtended, enableSpecialBuild, mapType, autoSetup, isCitiesAndKnights, turnTimeLimit, isSeafarers, discardTimeLimit, robberTimeLimit, victoryTarget }, (response) => {
       if (response.success) {
         setGameCode(response.gameCode);
         setPlayerId(response.playerId);
