@@ -178,7 +178,8 @@ function HexBoard({
   onKnightSelect = () => {},
   onKnightDestination = () => {}
 }) {
-  const [zoom, setZoom] = useState(1);
+  const DEFAULT_ZOOM = 1.05;
+  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [buildPreview, setBuildPreview] = useState(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragState, setDragState] = useState(null);
@@ -220,7 +221,7 @@ function HexBoard({
   }, [hexes]);
 
   // Enough room for ports, while keeping the island dominant like the reference.
-  const boardPadding = 72;
+  const boardPadding = 56;
   const width = bounds.maxX - bounds.minX + boardPadding * 2;
   const height = bounds.maxY - bounds.minY + boardPadding * 2;
   const offsetX = -bounds.minX + boardPadding;
@@ -548,7 +549,7 @@ function HexBoard({
         viewBox={`${zoomedX} ${zoomedY} ${zoomedWidth} ${zoomedHeight}`}
         style={{ maxWidth: '100%', maxHeight: '100%' }}
         onWheel={handleBoardWheel}
-        onDoubleClick={() => setZoom(1)}
+        onDoubleClick={() => setZoom(DEFAULT_ZOOM)}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -1082,7 +1083,7 @@ function HexBoard({
 
       <div className="board-zoom-controls" aria-label="Controles de zoom do tabuleiro">
         <button type="button" onClick={() => adjustZoom(-ZOOM_STEP)} disabled={zoom <= MIN_ZOOM} aria-label="Diminuir zoom">−</button>
-        <button type="button" className="zoom-level" onClick={() => setZoom(1)} title="Restaurar zoom">{Math.round(zoom * 100)}%</button>
+        <button type="button" className="zoom-level" onClick={() => setZoom(DEFAULT_ZOOM)} title="Restaurar zoom">{Math.round(zoom * 100)}%</button>
         <button type="button" onClick={() => adjustZoom(ZOOM_STEP)} disabled={zoom >= MAX_ZOOM} aria-label="Aumentar zoom">+</button>
       </div>
     </div>
