@@ -76,6 +76,11 @@ function App() {
             setGameState(response.gameState);
           } else {
             localStorage.removeItem('catanGame');
+            setGameState(null);
+            setGameCode(null);
+            setPlayerId(null);
+            setChatMessages([]);
+            setError('Você não está mais nesta sala. Peça ao anfitrião um novo código para entrar novamente.');
           }
         });
       }
