@@ -115,6 +115,15 @@ function App() {
       addNotification(`${playerName} reconectou`);
     });
     
+    newSocket.on('kickedFromGame', () => {
+      localStorage.removeItem('catanGame');
+      setGameState(null);
+      setGameCode(null);
+      setPlayerId(null);
+      setChatMessages([]);
+      setError('Você foi removido da sala pelo anfitrião.');
+    });
+    
     newSocket.on('gameStarted', () => {
       addNotification('Partida iniciada! Posicione sua primeira aldeia.');
     });
