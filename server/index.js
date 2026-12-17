@@ -1343,9 +1343,11 @@ io.on('connection', (socket) => {
       if (game) {
         const player = game.players.find(p => p.id === playerInfo.playerId);
         if (player) {
+          player.connected = false;
           broadcastToGame(playerInfo.gameId, 'playerDisconnected', { 
             playerName: player.name 
           });
+          broadcastGameState(playerInfo.gameId);
         }
       }
       
@@ -1369,6 +1371,7 @@ io.on('connection', (socket) => {
       callback({ success: false, error: 'Player not found in game' });
       return;
     }
+    player.connected = true;
     
     // Remove old socket mapping if exists
     for (const [socketId, info] of playerSockets.entries()) {
@@ -1387,6 +1390,7 @@ io.on('connection', (socket) => {
     });
     
     broadcastToGame(gameCode, 'playerReconnected', { playerName: player.name });
+    broadcastGameState(gameCode);
   });
 });
 
