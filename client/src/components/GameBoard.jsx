@@ -544,6 +544,23 @@ function GameBoard({ socket, gameState, playerId, gameCode, chatMessages, onLeav
     });
   }, [socket, addNotification]);
 
+  const handleKickPlayer = useCallback((targetPlayerId, targetPlayerName) => {
+    if (!socket?.connected) {
+      addNotification('Sem conexão com o servidor.');
+      return;
+    }
+    if (!window.confirm(`Tem certeza que deseja expulsar ${targetPlayerName} da sala?`)) return;
+    socket.timeout(5000).emit('kickPlayer', { targetPlayerId }, (error, response) => {
+      if (error) {
+        addNotification('O servidor não respondeu ao pedido de expulsão.');
+      } else if (!response?.success) {
+        addNotification(response?.error || 'Não foi possível expulsar o jogador.');
+      } else {
+        addNotification(`${response.playerName || targetPlayerName} foi removido da sala.`);
+      }
+    });
+  }, [socket, addNotification]);
+
   const handleStartGame = useCallback(() => {
     socket.emit('startGame', (response) => {
       if (!response.success) {
@@ -830,6 +847,18 @@ function GameBoard({ socket, gameState, playerId, gameCode, chatMessages, onLeav
                 }
               }}
             />
+            {isWaiting && (
+              <div className="player-lobby-actions">
+                <span className={`player-connection-status ${player.connected === false ? 'offline' : 'online'}`}>
+                  {player.isBot ? '🤖 Bot' : player.connected === false ? '● Offline' : '● Online'}
+                </span>
+                {isHost && idx > 0 && !player.isBot && (
+                  <button type="button" className="kick-player-btn" onClick={() => handleKickPlayer(player.id, player.name)}>
+                    Expulsar
+                  </button>
+                )}
+              </div>
+            )}
             </div>
           ))}
           
