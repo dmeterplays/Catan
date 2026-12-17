@@ -468,6 +468,7 @@ io.on('connection', (socket) => {
       id: playerId,
       name: playerName
     }, isExtended, enableSpecialBuild, mapType, autoSetup && !isSeafarers, isCitiesAndKnights, isSeafarers);
+    game.players[0].connected = true;
     
     game.turnTimeLimit = [0, 60, 120, 180, 300].includes(Number(turnTimeLimit)) ? Number(turnTimeLimit) : 120;
     game.discardTimeLimit = [0, 15, 20, 30, 45, 60].includes(Number(discardTimeLimit)) ? Number(discardTimeLimit) : 20;
@@ -565,6 +566,8 @@ io.on('connection', (socket) => {
       callback({ success: false, error: result.error });
       return;
     }
+    const joinedPlayer = game.players.find(p => p.id === playerId);
+    if (joinedPlayer) joinedPlayer.connected = true;
     
     playerSockets.set(socket.id, { gameId: gameCode.toUpperCase(), playerId });
     socket.join(gameCode.toUpperCase());
