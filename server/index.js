@@ -523,6 +523,47 @@ io.on('connection', (socket) => {
     callback({ success: true });
   });
 
+  /** Remove a player from the waiting room (host only). */
+  socket.on('kickPlayer', ({ targetPlayerId }, callback = () => {}) => {
+    const info = playerSockets.get(socket.id);
+    const game = info && games.get(info.gameId);
+    if (!game || game.phase !== 'waiting')
+      return callback({ success: false, error: 'Só é possível expulsar jogadores enquanto a sala está aguardando.' });
+    if (game.players[0]?.id !== info.playerId)
+      return callback({ success: false, error: 'Somente o anfitrião pode expulsar jogadores.' });
+
+    const targetIndex = game.players.findIndex(p => p.id === targetPlayerId);
+    if (targetIndex <= 0)
+      return callback({ success: false, error: 'Jogador inválido ou você não pode expulsar o anfitrião.' });
+
+    const target = game.players[targetIndex];
+    if (target.isBot)
+      return callback({ success: false, error: 'Use a opção Remover bot para retirar bots.' });
+
+    const targetSocketId = [...playerSockets.entries()]
+      .find(([, playerInfo]) => playerInfo.gameId === info.gameId && playerInfo.playerId === targetPlayerId)?.[0];
+
+    // Remove the player from the authoritative room before disconnecting their socket.
+    game.players.splice(targetIndex, 1);
+    game.players.forEach((player, index) => {
+      player.color = GameLogic.PLAYER_COLORS[index];
+      player.turnOrder = null;
+    });
+
+    if (targetSocketId) {
+      playerSockets.delete(targetSocketId);
+      const targetSocket = io.sockets.sockets.get(targetSocketId);
+      if (targetSocket) {
+        targetSocket.emit('kickedFromGame', { gameCode: info.gameId });
+        targetSocket.disconnect(true);
+      }
+    }
+
+    recordEvent(game, `🚪 ${target.name} foi removido da sala pelo anfitrião`);
+    broadcastGameState(info.gameId);
+    callback({ success: true, playerName: target.name });
+  });
+
   /** Allow a player to pick their color in the lobby */
   socket.on('changeColor', ({ color }, callback) => {
     const playerInfo = playerSockets.get(socket.id);
