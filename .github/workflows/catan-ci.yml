@@ -45,3 +45,29 @@ jobs:
           path: client/dist/
           if-no-files-found: error
           retention-days: 14
+
+  deploy-cloudflare:
+    name: Publicar frontend no Cloudflare Workers
+    runs-on: ubuntu-latest
+    needs: frontend-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install client
+        run: npm ci
+        working-directory: client
+      - name: Build game UI
+        run: npm run build
+        working-directory: client
+      - name: Publish to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: client
+          command: deploy
