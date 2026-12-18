@@ -249,7 +249,7 @@ function HexBoard({
   onKnightSelect = () => {},
   onKnightDestination = () => {}
 }) {
-  const DEFAULT_ZOOM = 1.05;
+  const DEFAULT_ZOOM = 1;
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [buildPreview, setBuildPreview] = useState(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -941,96 +941,11 @@ function HexBoard({
             style={{cursor:'pointer'}} onClick={event=>{event.stopPropagation();onKnightDestination(key)}}/>
         ))}
         {/* Ports */}
-        {(() => {
-          const usedLabels = [];
-          return ports.map((port) => {
-          // Get positions of the two vertices this port connects to
-          const v1Key = port.vertices[0];
-          const v2Key = port.vertices[1];
-          
-          const v1Match = v1Key.match(/v_(-?\d+)_(-?\d+)_(\d+)/);
-          const v2Match = v2Key.match(/v_(-?\d+)_(-?\d+)_(\d+)/);
-          
-          if (!v1Match || !v2Match) return null;
-          
-          const v1Pos = getVertexPosition(
-            parseInt(v1Match[1]), 
-            parseInt(v1Match[2]), 
-            parseInt(v1Match[3])
-          );
-          const v2Pos = getVertexPosition(
-            parseInt(v2Match[1]), 
-            parseInt(v2Match[2]), 
-            parseInt(v2Match[3])
-          );
-          
-          // Calculate midpoint of the edge (center of hexagon edge near port)
-          const midX = (v1Pos.x + v2Pos.x) / 2;
-          const midY = (v1Pos.y + v2Pos.y) / 2;
-          
-          // Calculate outward direction (perpendicular to edge, pointing away from board center)
-          // Edge vector
-          const edgeX = v2Pos.x - v1Pos.x;
-          const edgeY = v2Pos.y - v1Pos.y;
-          // Perpendicular vector (rotate 90 degrees)
-          let perpX = -edgeY;
-          let perpY = edgeX;
-          // Normalize
-          const perpLen = Math.sqrt(perpX * perpX + perpY * perpY);
-          perpX /= perpLen;
-          perpY /= perpLen;
-          // Make sure it points outward (away from center 0,0)
-          const dotProduct = perpX * midX + perpY * midY;
-          if (dotProduct < 0) {
-            perpX = -perpX;
-            perpY = -perpY;
-          }
-          
-          // Dock geometry
-          const dockWidth = 16;
-          const dockLen = 36;
-          const thickness = 5;
-          
-          // Unit vector along the edge
-          let uX = edgeX / perpLen;
-          let uY = edgeY / perpLen;
-          
-          // Top plank corners
-          const p1x = midX - uX * (dockWidth / 2);
-          const p1y = midY - uY * (dockWidth / 2);
-          const p2x = midX + uX * (dockWidth / 2);
-          const p2y = midY + uY * (dockWidth / 2);
-          const p3x = p2x + perpX * dockLen;
-          const p3y = p2y + perpY * dockLen;
-          const p4x = p1x + perpX * dockLen;
-          const p4y = p1y + perpY * dockLen;
-          
-          const cx = midX + perpX * 33;
-          const cy = midY + perpY * 33;
+        {ports.map((port, index) => {
+          const layout = portLayouts[index];
+          if (!layout) return null;
+          const { perpX, perpY, dockLen, thickness, p1x, p1y, p2x, p2y, p3x, p3y, p4x, p4y, cx, cy, labelX, labelY } = layout;
           const badge = PORT_LABELS[port.resource];
-          // Keep harbour signs clear of one another, including on dense coastlines.
-          // Test their full rectangular footprint, not just their center points.
-          const baseX = midX + perpX * (isSeafarers ? 55 : 66);
-          const baseY = midY + perpY * (isSeafarers ? 55 : 66);
-          const offsets = [0, 48, -48, 96, -96, 144, -144];
-          const distances = [0, 20, 40, 60, 80, 110];
-          let labelX = baseX, labelY = baseY;
-          let placed = false;
-          for (const outward of distances) {
-            if (placed) break;
-            for (const along of offsets) {
-              const x = baseX + perpX * outward + uX * along;
-              const y = baseY + perpY * outward + uY * along;
-              if (usedLabels.every(p => Math.abs(p.x - x) >= 50 || Math.abs(p.y - y) >= 59)) {
-                labelX = x;
-                labelY = y;
-                placed = true;
-                break;
-              }
-            }
-          }
-          usedLabels.push({ x: labelX, y: labelY });
-          
           return (
             <g key={port.id} className="port">
               {/* Dock Side Wall (Thickness) */}
@@ -1099,8 +1014,7 @@ function HexBoard({
               </g>
             </g>
           );
-          });
-        })()}
+        })}
 
         {/* Tap a dotted target once to preview, then tap its costed action to confirm. */}
         {((gamePhase==='setup' && isMyTurn) || (gamePhase==='playing' && canBuildNow && ['main','specialBuild'].includes(turnPhase))) && (() => {
