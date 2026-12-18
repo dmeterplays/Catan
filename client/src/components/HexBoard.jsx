@@ -641,6 +641,7 @@ function HexBoard({
       <svg 
         className={`hex-board ${zoom > 1 ? 'zoomed' : ''} ${dragState ? 'dragging' : ''}`}
         viewBox={`${zoomedX} ${zoomedY} ${zoomedWidth} ${zoomedHeight}`}
+        preserveAspectRatio="xMidYMid meet"
         style={{ maxWidth: '100%', maxHeight: '100%' }}
         onWheel={handleBoardWheel}
         onDoubleClick={() => setZoom(DEFAULT_ZOOM)}
