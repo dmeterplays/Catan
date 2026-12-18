@@ -3,8 +3,10 @@ on:
   push:
     branches: [main]
   pull_request:
+
 jobs:
-  validate:
+  server-tests:
+    name: Testes de regressão do servidor
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,18 +14,34 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: |
-            server/package-lock.json
-            client/package-lock.json
+          cache-dependency-path: server/package-lock.json
       - name: Install server
         run: npm ci
         working-directory: server
       - name: Run game regression tests
         run: node --test tests/*.test.js
         working-directory: server
+
+  frontend-build:
+    name: Compilar interface do jogo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
       - name: Install client
         run: npm ci
         working-directory: client
       - name: Build game UI
         run: npm run build
         working-directory: client
+      - name: Upload frontend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: catan-frontend-dist
+          path: client/dist/
+          if-no-files-found: error
+          retention-days: 14
