@@ -125,8 +125,8 @@ const PORT_LABELS = {
 function calculatePortLayouts(ports, isSeafarers) {
   const usedLabels = [];
   return ports.map((port) => {
-    const v1Match = port.vertices?.[0]?.match(/v_(-?\\d+)_(-?\\d+)_(\\d+)/);
-    const v2Match = port.vertices?.[1]?.match(/v_(-?\\d+)_(-?\\d+)_(\\d+)/);
+    const v1Match = port.vertices?.[0]?.match(/v_(-?\d+)_(-?\d+)_(\d+)/);
+    const v2Match = port.vertices?.[1]?.match(/v_(-?\d+)_(-?\d+)_(\d+)/);
     if (!v1Match || !v2Match) return null;
 
     const v1Pos = getVertexPosition(Number(v1Match[1]), Number(v1Match[2]), Number(v1Match[3]));
@@ -278,21 +278,44 @@ function HexBoard({
     previousPieces.current = current;
   }, [edges, vertices]);
 
-  // Calculate board bounds
+  const portLayouts = useMemo(
+    () => calculatePortLayouts(ports, isSeafarers),
+    [ports, isSeafarers]
+  );
+
+  // Fit the land AND every harbour element into the viewBox. This keeps the
+  // complete board visible while letting the SVG use the available height.
+  const boardPadding = 18;
   const bounds = useMemo(() => {
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    const includePoint = (x, y) => {
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    };
+
     Object.values(hexes).forEach(hex => {
       const pos = axialToPixel(hex.q, hex.r);
-      minX = Math.min(minX, pos.x - HEX_SIZE * 1.1);
-      maxX = Math.max(maxX, pos.x + HEX_SIZE * 1.1);
-      minY = Math.min(minY, pos.y - HEX_SIZE * 1.1);
-      maxY = Math.max(maxY, pos.y + HEX_SIZE * 1.1);
+      includePoint(pos.x - HEX_SIZE * 1.1, pos.y - HEX_SIZE * 1.1);
+      includePoint(pos.x + HEX_SIZE * 1.1, pos.y + HEX_SIZE * 1.1);
     });
-    return { minX, maxX, minY, maxY };
-  }, [hexes]);
 
-  // Enough room for ports, while keeping the island dominant like the reference.
-  const boardPadding = 56;
+    portLayouts.forEach(layout => {
+      if (!layout) return;
+      const { p1x, p1y, p2x, p2y, p3x, p3y, p4x, p4y, thickness, cx, cy, labelX, labelY } = layout;
+      [
+        [p1x, p1y], [p2x, p2y], [p3x, p3y], [p4x, p4y],
+        [p1x, p1y + thickness], [p2x, p2y + thickness],
+        [p3x, p3y + thickness], [p4x, p4y + thickness],
+        [cx - 25, cy - 39], [cx + 25, cy + 19],
+        [labelX - 25, labelY - 28], [labelX + 25, labelY + 28]
+      ].forEach(([x, y]) => includePoint(x, y));
+    });
+
+    return { minX, maxX, minY, maxY };
+  }, [hexes, portLayouts]);
+
   const width = bounds.maxX - bounds.minX + boardPadding * 2;
   const height = bounds.maxY - bounds.minY + boardPadding * 2;
   const offsetX = -bounds.minX + boardPadding;
