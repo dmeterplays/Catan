@@ -120,6 +120,77 @@ const PORT_LABELS = {
   ore: { name: 'MINÉRIO', fill: '#82949c', ink: '#ffffff' }
 };
 
+// Calculate harbour artwork positions once so the SVG viewBox can include
+// every dock, ship and trade plaque instead of clipping the outer ports.
+function calculatePortLayouts(ports, isSeafarers) {
+  const usedLabels = [];
+  return ports.map((port) => {
+    const v1Match = port.vertices?.[0]?.match(/v_(-?\\d+)_(-?\\d+)_(\\d+)/);
+    const v2Match = port.vertices?.[1]?.match(/v_(-?\\d+)_(-?\\d+)_(\\d+)/);
+    if (!v1Match || !v2Match) return null;
+
+    const v1Pos = getVertexPosition(Number(v1Match[1]), Number(v1Match[2]), Number(v1Match[3]));
+    const v2Pos = getVertexPosition(Number(v2Match[1]), Number(v2Match[2]), Number(v2Match[3]));
+    const midX = (v1Pos.x + v2Pos.x) / 2;
+    const midY = (v1Pos.y + v2Pos.y) / 2;
+    const edgeX = v2Pos.x - v1Pos.x;
+    const edgeY = v2Pos.y - v1Pos.y;
+    let perpX = -edgeY;
+    let perpY = edgeX;
+    const perpLen = Math.sqrt(perpX * perpX + perpY * perpY);
+    perpX /= perpLen;
+    perpY /= perpLen;
+    if (perpX * midX + perpY * midY < 0) {
+      perpX = -perpX;
+      perpY = -perpY;
+    }
+
+    const dockWidth = 16;
+    const dockLen = 36;
+    const thickness = 5;
+    const uX = edgeX / perpLen;
+    const uY = edgeY / perpLen;
+    const p1x = midX - uX * (dockWidth / 2);
+    const p1y = midY - uY * (dockWidth / 2);
+    const p2x = midX + uX * (dockWidth / 2);
+    const p2y = midY + uY * (dockWidth / 2);
+    const p3x = p2x + perpX * dockLen;
+    const p3y = p2y + perpY * dockLen;
+    const p4x = p1x + perpX * dockLen;
+    const p4y = p1y + perpY * dockLen;
+    const cx = midX + perpX * 33;
+    const cy = midY + perpY * 33;
+
+    const baseX = midX + perpX * (isSeafarers ? 55 : 66);
+    const baseY = midY + perpY * (isSeafarers ? 55 : 66);
+    const offsets = [0, 48, -48, 96, -96, 144, -144];
+    const distances = [0, 20, 40, 60, 80, 110];
+    let labelX = baseX;
+    let labelY = baseY;
+    for (const outward of distances) {
+      let placed = false;
+      for (const along of offsets) {
+        const x = baseX + perpX * outward + uX * along;
+        const y = baseY + perpY * outward + uY * along;
+        if (usedLabels.every(p => Math.abs(p.x - x) >= 50 || Math.abs(p.y - y) >= 59)) {
+          labelX = x;
+          labelY = y;
+          placed = true;
+          break;
+        }
+      }
+      if (placed) break;
+    }
+    usedLabels.push({ x: labelX, y: labelY });
+
+    return {
+      midX, midY, perpX, perpY, dockWidth, dockLen, thickness,
+      p1x, p1y, p2x, p2y, p3x, p3y, p4x, p4y,
+      cx, cy, labelX, labelY
+    };
+  });
+}
+
 // Shared board-game piece silhouettes: settlement and upgraded city remain
 // distinguishable even when shrunk or rendered in dark player colors.
 // Separate roofs and walls make the miniature pieces readable on all terrains.
